@@ -37,7 +37,7 @@ export function lineChart(svg, readout, { series, format }) {
   const marks = ticks(Math.max(...series.flatMap((s) => s.values.filter((v) => v !== null))));
   const top = marks.at(-1);
   const left = 12 + 7.2 * Math.max(...marks.map((m) => format(m).length));
-  const right = W - 14;
+  const right = W - 20;
   const bottom = H - 26;
   const X = (year) => left + ((year - x0) / (x1 - x0)) * (right - left);
   const Y = (value) => bottom - (value / top) * (bottom - 12);
