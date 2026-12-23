@@ -46,7 +46,7 @@ def league_by_year(batting: pd.DataFrame) -> pd.DataFrame:
     # to players with no strikeout figure. Dividing by every at-bat would count
     # those as zero strikeouts, so only at-bats with a figure are used, and a
     # season is left blank when that is less than half of them.
-    recorded = batting[batting["SO"].notna()].groupby("yearID")[["AB", "SO"]].sum()
+    recorded = batting[batting["SO"].notna()].groupby("yearID")[["AB", "SO"]].sum().reindex(totals.index)
     so_rate = rate_per_600(recorded["SO"], recorded["AB"])
     so_rate = so_rate.where(recorded["AB"] >= 0.5 * totals["AB"])
 
