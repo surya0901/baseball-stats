@@ -25,6 +25,14 @@ class Rates(unittest.TestCase):
         frame = batting([("a", 1890, "X", 400, 3, None), ("b", 1890, "X", 200, 1, None)])
         self.assertTrue(pd.isna(league_by_year(frame).loc[1890, "so_per_600"]))
 
+    def test_at_bats_with_no_strikeout_figure_do_not_count_as_zero_strikeouts(self):
+        frame = batting([("a", 1888, "X", 600, 5, 60), ("b", 1888, "X", 400, 2, None)])
+        self.assertAlmostEqual(league_by_year(frame).loc[1888, "so_per_600"], 60)
+
+    def test_a_season_mostly_without_strikeout_figures_is_left_blank(self):
+        frame = batting([("a", 1884, "X", 300, 5, 60), ("b", 1884, "X", 700, 2, None)])
+        self.assertTrue(pd.isna(league_by_year(frame).loc[1884, "so_per_600"]))
+
     def test_team_is_compared_with_everyone_else_and_only_in_its_own_seasons(self):
         frame = batting([
             ("a", 1990, "OLD", 600, 30, 0),     # before the team existed: must be ignored

@@ -1,5 +1,7 @@
 # Baseball stats
 
+**[Live demo](https://surya0901.github.io/baseball-stats/)** Interactive charts, with the numbers written by `analysis.py --json`.
+
 Three questions about Major League Baseball, answered with pandas from 128,598 player seasons (1871 to 2025) and 26,428 salary records (1985 to 2016).
 
 ```
@@ -36,7 +38,7 @@ Mean salary rose 9.2 times, from $476,000 to $4.4 million. The median rose 3.8 t
 
 **Compare with everyone else.** The Rockies line is drawn against the rest of the league, excluding the Rockies, and only for seasons the team existed. Including them in their own baseline would shrink the gap.
 
-**Missing is not zero.** Strikeouts were not recorded for some early seasons. Those sums are kept as missing with `min_count=1` so they do not show up as a league that never struck out.
+**Missing is not zero.** Strikeouts were not always written down. In 1884, 70% of at-bats belong to players with no strikeout figure. Dividing by every at-bat would quietly count those as zero, so the rate uses only at-bats that have a figure, and a season with fewer than half is left blank.
 
 **Median next to mean.** Salaries are heavily skewed, so the mean alone would overstate what a typical player earned by nearly three times in 2016.
 

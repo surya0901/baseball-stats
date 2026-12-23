@@ -2,10 +2,12 @@
 
     python analysis.py            print the findings
     python analysis.py --plot     also write the charts to docs/
+    python analysis.py --json     also write demo/data.json for the web page
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -38,11 +40,20 @@ def league_by_year(batting: pd.DataFrame) -> pd.DataFrame:
     """Home run and strikeout rates for the whole league, one row per season."""
     # Sum first, then divide. Averaging each player's own rate would let a
     # pitcher with 2 at-bats count as much as a regular with 600.
-    totals = batting.groupby("yearID")[["AB", "HR", "SO"]].sum(min_count=1)
+    totals = batting.groupby("yearID")[["AB", "HR"]].sum(min_count=1)
+
+    # Strikeouts were not always written down. In 1884, 70% of at-bats belong
+    # to players with no strikeout figure. Dividing by every at-bat would count
+    # those as zero strikeouts, so only at-bats with a figure are used, and a
+    # season is left blank when that is less than half of them.
+    recorded = batting[batting["SO"].notna()].groupby("yearID")[["AB", "SO"]].sum()
+    so_rate = rate_per_600(recorded["SO"], recorded["AB"])
+    so_rate = so_rate.where(recorded["AB"] >= 0.5 * totals["AB"])
+
     return pd.DataFrame({
         "at_bats": totals["AB"],
         "hr_per_600": rate_per_600(totals["HR"], totals["AB"]),
-        "so_per_600": rate_per_600(totals["SO"], totals["AB"]),
+        "so_per_600": so_rate,
     })
 
 
@@ -184,7 +195,30 @@ def plot(frames: dict[str, pd.DataFrame]) -> None:
     print("\nwrote docs/home-runs.png, docs/rockies.png, docs/salaries.png")
 
 
+def export(batting: pd.DataFrame, frames: dict[str, pd.DataFrame], path: Path = ROOT / "demo" / "data.json") -> None:
+    """The numbers behind index.html: the league by season, and every team with 20 or more seasons."""
+    def column(series, digits):
+        return [None if pd.isna(v) else round(float(v), digits) for v in series]
+
+    league, pay = frames["league"], frames["pay"]
+    seasons = batting.groupby("teamID")["yearID"].nunique()
+    teams = {}
+    for team in sorted(seasons[seasons >= 20].index):
+        rates = team_vs_league(batting, team)
+        teams[team] = {"years": rates.index.tolist(), "team": column(rates["team"], 1), "rest": column(rates["rest_of_league"], 1)}
+    data = {
+        "league": {"years": league.index.tolist(), "hr": column(league["hr_per_600"], 1), "so": column(league["so_per_600"], 1)},
+        "pay": {"years": pay.index.tolist(), "median": column(pay["median"], 0), "mean": column(pay["mean"], 0)},
+        "teams": teams,
+    }
+    path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
+    print(f"\nwrote {path.relative_to(ROOT)}")
+
+
 if __name__ == "__main__":
-    results = report(*load())
+    batting_rows, salary_rows = load()
+    results = report(batting_rows, salary_rows)
     if "--plot" in sys.argv[1:]:
         plot(results)
+    if "--json" in sys.argv[1:]:
+        export(batting_rows, results)
